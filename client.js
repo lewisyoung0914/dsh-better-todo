@@ -1968,6 +1968,7 @@ window.__ModuleLoader__.load({
         today: true,
         week: true,
         more: true,
+        homeDone: false,
         open: true,
         done: true,
       });
@@ -2198,9 +2199,11 @@ window.__ModuleLoader__.load({
       const pending = items.filter((item) => !item.done);
       const summary = items.length ? String(pending.length) + ' ' + t('sectionOpen') : '';
 
-      const todayItems = items.filter(isDueToday).sort(sortPendingFirst);
-      const weekItems = items.filter(isDueThisWeek).sort(sortPendingFirst);
-      const moreItems = items
+      // Home's date groups only carry unfinished work; everything ticked off
+      // lives in its own collapsed group at the bottom.
+      const todayItems = pending.filter(isDueToday).sort(sortPendingFirst);
+      const weekItems = pending.filter(isDueThisWeek).sort(sortPendingFirst);
+      const moreItems = pending
         .filter((item) => !isDueToday(item) && !isDueThisWeek(item))
         .sort(sortPendingFirst);
       const openItems = pending.slice().sort(sortPendingFirst);
@@ -2213,6 +2216,7 @@ window.__ModuleLoader__.load({
               renderSection('today', t('sectionToday'), todayItems),
               renderSection('week', t('sectionWeek'), weekItems),
               renderSection('more', t('sectionMore'), moreItems),
+              renderSection('homeDone', t('sectionDone'), doneItems),
             ]
           : [
               renderSection('open', t('sectionOpen'), openItems),

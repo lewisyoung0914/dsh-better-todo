@@ -14,7 +14,7 @@ A todo panel for the DeepSeek Harness Web UI. It docks as a full-height column o
 - **A real column, not an overlay** — the conversation column reserves the dock's width, so the panel sits *beside* the chat instead of covering it; the header, the composer and the messages all shrink to fit. **Drag the panel's left edge** to set the width (260px up to the window minus 320px); the header chevron folds it away to a single floating button, which reopens it.
 - **Dock or float** — the layout button in the header switches between the pinned column and the older floating card, which drags by its header and snaps to the window edges. The card resizes from its left edge, its bottom edge or the bottom-right corner, and a double-click on that corner hands the height back to the content. The choice and the size are remembered.
 - **Sidebar launcher** — a `Todo` row sits beside Settings and shows how many items are still open. The panel remembers whether it was open.
-- **Two views** — `Home` groups items into **Today** (due today), **This week** (due after today but still this week, Monday to Sunday) and **More** (everything else, including items with no due date), all collapsible; the three groups never overlap. `All` splits **unfinished** and **finished**; the finished list shows 10 at a time and loads 20 more per click.
+- **Two views** — `Home` groups unfinished items into **Today** (due today), **This week** (due after today but still this week, Monday to Sunday) and **More** (everything else, including items with no due date); ticked-off items leave those three groups and collect in a **Done** group at the bottom, collapsed until you open it. All groups collapse, and the three date groups never overlap. `All` splits **unfinished** and **finished**; the finished list shows 10 at a time and loads 20 more per click.
 - **Detail page, then edit on demand** — `+` opens a form for the title, details, due time and one attachment. Clicking an item opens a read-only page first; nothing can be changed until **Edit** in the top right switches it to the form.
 - **The completion stamp is visible** — a finished item carries `Completed 11-27 15:20` under its title (the year only appears when it is not the current one), and the All view orders its finished list by that stamp.
 - **Attachments behave by type** — clicking an image attachment opens it full-screen (click the backdrop or press Escape to close); any other file downloads.
@@ -170,6 +170,7 @@ There is no JSX: components are built with `React.createElement` (aliased to `h`
 
 ## Changelog
 
+- `1.7.2` — ticked-off items leave Today / This week / More and collect in a collapsed **Done** group at the bottom of Home.
 - `1.7.1` — Home gains a **This week** group between Today and More; the three groups never overlap.
 - `1.7.0` — fixes `todo_list`: the Host never handed its state reader to the tool registry, so every call threw `ReferenceError`; a finished item now shows `Completed 11-27 15:20` under its title, and the stamp the tools return is always ISO text.
 - `1.6.20` — the last two screenshots (a new item, the pomodoro page) match the current panel too.
