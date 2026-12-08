@@ -30,7 +30,7 @@ A todo panel for the DeepSeek Harness Web UI. It docks as a full-height column o
 
 | The list | A new item | The pomodoro |
 | --- | --- | --- |
-| ![An item ticked off, another one open, and the More group](assets/screenshots/panel.jpg) | ![The new-item form: title, details, due time and one attachment](assets/screenshots/new-item.jpg) | ![The pomodoro page with focus length, rounds and break interval](assets/screenshots/timer.jpg) |
+| ![Today, This week ordered by flame priority, and a collapsed Done group](assets/screenshots/panel.jpg) | ![The new-item form: title, details, due time, priority and one attachment](assets/screenshots/new-item.jpg) | ![The pomodoro page with focus length, rounds and break interval](assets/screenshots/timer.jpg) |
 
 ## Install
 
@@ -171,6 +171,7 @@ There is no JSX: components are built with `React.createElement` (aliased to `h`
 
 ## Changelog
 
+- `1.7.5` — a fresh list screenshot showing the flame priorities and the collapsed Done group.
 - `1.7.4` — the priority control is three dim flames: hovering previews the level, a click sets it, clicking it again clears it.
 - `1.7.3` — items can carry a 1–3 🔥 priority set from the form, and Home sorts every group by it before due or completion time; `todo_add` / `todo_update` accept `priority` as well.
 - `1.7.2` — ticked-off items leave Today / This week / More and collect in a collapsed **Done** group at the bottom of Home.

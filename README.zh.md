@@ -30,7 +30,7 @@
 
 | 列表 | 新建待办 | 番茄钟 |
 | --- | --- | --- |
-| ![一条已勾掉、一条未完成，以及「更多」分组](assets/screenshots/panel.jpg) | ![新建待办：事件名称、详情、截止时间和一个附件](assets/screenshots/new-item.jpg) | ![番茄钟页面：时长、番茄数和休息间隔](assets/screenshots/timer.jpg) |
+| ![今天、按火苗优先级排序的本周，以及收起的已完成分组](assets/screenshots/panel.jpg) | ![新建待办：名称、详情、截止时间、优先级和一个附件](assets/screenshots/new-item.jpg) | ![番茄钟页面：时长、番茄数和休息间隔](assets/screenshots/timer.jpg) |
 
 ## 安装
 
@@ -171,6 +171,7 @@ dsh plugin --profile web add dsh-better-todo
 
 ## 更新记录
 
+- `1.7.5` —— 换了一张列表截图，能看到火苗优先级和收起的「已完成」组。
 - `1.7.4` —— 优先级改成「三颗暗色火苗」的评分式控件：悬停预览亮到第几颗、点击定格、再点取消。
 - `1.7.3` —— 条目可以带 1–3 个 🔥 的优先级（在表单里设置），首页每个组都先按优先级排序；`todo_add` / `todo_update` 也支持 `priority`。
 - `1.7.2` —— 勾掉的条目从今天/本周/更多里移出，统一落到首页最下面的 **已完成** 组，默认收起。
