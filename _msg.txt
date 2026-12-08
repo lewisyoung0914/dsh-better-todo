@@ -1,4 +1,0 @@
-feat: priority is a three-flame rating control
-
-Three dim flames instead of three pre-lit buttons: hovering previews how many
-would light up, a click fixes the level, clicking the fixed level clears it.
