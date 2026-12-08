@@ -147,6 +147,7 @@ window.__ModuleLoader__.load({
         tabHome: '首页',
         tabAll: '全部',
         sectionToday: '今天',
+        sectionWeek: '本周',
         sectionMore: '更多',
         sectionOpen: '未完成',
         sectionDone: '已完成',
@@ -221,6 +222,7 @@ window.__ModuleLoader__.load({
         tabHome: 'Home',
         tabAll: 'All',
         sectionToday: 'Today',
+        sectionWeek: 'This week',
         sectionMore: 'More',
         sectionOpen: 'Open',
         sectionDone: 'Done',
@@ -1341,6 +1343,23 @@ window.__ModuleLoader__.load({
       return time >= start && time < start + 86400000;
     }
 
+    /** Local midnight that ends the current week: Monday 00:00 of next week. */
+    function endOfWeek() {
+      const date = new Date(startOfToday());
+      const mondayIndex = (date.getDay() + 6) % 7; // Monday = 0 … Sunday = 6
+      date.setDate(date.getDate() + (7 - mondayIndex));
+      return date.getTime();
+    }
+
+    /** Due after today but still inside this week. Today is excluded on purpose:
+     *  the Today group already owns it, and the three groups must not overlap. */
+    function isDueThisWeek(item) {
+      if (!item.due) return false;
+      const time = new Date(item.due).getTime();
+      if (!Number.isFinite(time)) return false;
+      return time >= startOfToday() + 86400000 && time < endOfWeek();
+    }
+
     function isOverdue(item) {
       if (item.done || !item.due) return false;
       const time = new Date(item.due).getTime();
@@ -1947,6 +1966,7 @@ window.__ModuleLoader__.load({
       const [tab, setTab] = React.useState('home');
       const [expanded, setExpanded] = React.useState({
         today: true,
+        week: true,
         more: true,
         open: true,
         done: true,
@@ -2179,7 +2199,10 @@ window.__ModuleLoader__.load({
       const summary = items.length ? String(pending.length) + ' ' + t('sectionOpen') : '';
 
       const todayItems = items.filter(isDueToday).sort(sortPendingFirst);
-      const moreItems = items.filter((item) => !isDueToday(item)).sort(sortPendingFirst);
+      const weekItems = items.filter(isDueThisWeek).sort(sortPendingFirst);
+      const moreItems = items
+        .filter((item) => !isDueToday(item) && !isDueThisWeek(item))
+        .sort(sortPendingFirst);
       const openItems = pending.slice().sort(sortPendingFirst);
       const doneItems = items.filter((item) => item.done).sort(sortByCompleted);
       const visibleDone = doneItems.slice(0, doneLimit);
@@ -2188,6 +2211,7 @@ window.__ModuleLoader__.load({
         tab === 'home'
           ? [
               renderSection('today', t('sectionToday'), todayItems),
+              renderSection('week', t('sectionWeek'), weekItems),
               renderSection('more', t('sectionMore'), moreItems),
             ]
           : [
