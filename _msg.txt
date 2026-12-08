@@ -1,5 +1,0 @@
-feat: move finished items into their own collapsed Done group
-
-Home keeps Today / This week / More for unfinished work only; anything ticked
-off leaves those groups and collects in a Done section at the bottom that
-starts folded away.
