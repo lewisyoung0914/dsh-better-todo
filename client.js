@@ -424,10 +424,11 @@ window.__ModuleLoader__.load({
 .dshtodo-item-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;cursor:pointer;border-radius:6px;outline:none}
 .dshtodo-title-row{display:flex;align-items:baseline;gap:5px;min-width:0}
 .dshtodo-flames{flex:none;font-size:10.5px;line-height:1.3;letter-spacing:.5px}
-.dshtodo-priority-row{display:flex;gap:6px}
-.dshtodo-priority-btn{height:28px;padding:0 9px;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:transparent;color:var(--dsw-alias-label-secondary);font-family:inherit;font-size:11.5px;line-height:1;cursor:pointer;transition:border-color .12s ease,background .12s ease}
-.dshtodo-priority-btn:hover{border-color:var(--dsw-alias-border-l2)}
-.dshtodo-priority-btn.is-active{border-color:var(--dsw-alias-brand-primary);background:color-mix(in srgb,var(--dsw-alias-brand-primary) 10%,transparent)}
+.dshtodo-priority-row{display:flex;gap:2px}
+.dshtodo-priority-btn{width:28px;height:28px;padding:0;border:1px solid transparent;border-radius:8px;background:transparent;font-family:inherit;font-size:14px;line-height:1;cursor:pointer;filter:grayscale(1);opacity:.3;transition:opacity .12s ease,filter .12s ease,background .12s ease,border-color .12s ease}
+.dshtodo-priority-btn:hover{background:color-mix(in srgb,var(--dsw-alias-label-secondary) 12%,transparent)}
+.dshtodo-priority-btn.is-lit{filter:none;opacity:1}
+.dshtodo-priority-btn.is-selected{border-color:var(--dsw-alias-brand-primary)}
 .dshtodo-item-main:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}
 .dshtodo-item-main:hover .dshtodo-text{color:var(--dsw-alias-label-primary)}
 .dshtodo-text{font-size:12.5px;line-height:1.42;word-break:break-word}
@@ -1764,6 +1765,7 @@ window.__ModuleLoader__.load({
         initial && initial.due ? String(initial.due).slice(0, 16) : '',
       );
       const [priority, setPriority] = React.useState(flamesOf(initial));
+      const [hoverPriority, setHoverPriority] = React.useState(0);
       const [file, setFile] = React.useState(null);
       const [attachment, setAttachment] = React.useState(initial ? initial.attachment : null);
       const [saving, setSaving] = React.useState(false);
@@ -1910,22 +1912,34 @@ window.__ModuleLoader__.load({
           h('span', { className: 'dshtodo-label' }, t('fieldPriority')),
           h(
             'div',
-            { className: 'dshtodo-priority-row' },
+            {
+              className: 'dshtodo-priority-row',
+              role: 'group',
+              'aria-label': t('fieldPriority'),
+              onMouseLeave: () => setHoverPriority(0),
+            },
             [1, 2, 3].map((level) =>
               h(
                 'button',
                 {
                   key: level,
                   type: 'button',
-                  className: 'dshtodo-priority-btn' + (priority === level ? ' is-active' : ''),
+                  className:
+                    'dshtodo-priority-btn' +
+                    (level <= Math.max(hoverPriority, priority) ? ' is-lit' : '') +
+                    (priority === level ? ' is-selected' : ''),
                   title:
                     priority === level
                       ? t('priorityClear')
                       : t('priorityLevel').replace('{n}', String(level)),
+                  'aria-label': t('priorityLevel').replace('{n}', String(level)),
                   'aria-pressed': priority === level,
+                  onMouseEnter: () => setHoverPriority(level),
+                  onFocus: () => setHoverPriority(level),
+                  onBlur: () => setHoverPriority(0),
                   onClick: () => setPriority(priority === level ? 0 : level),
                 },
-                '🔥'.repeat(level),
+                '🔥',
               ),
             ),
           ),

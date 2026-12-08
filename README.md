@@ -15,7 +15,7 @@ A todo panel for the DeepSeek Harness Web UI. It docks as a full-height column o
 - **Dock or float** — the layout button in the header switches between the pinned column and the older floating card, which drags by its header and snaps to the window edges. The card resizes from its left edge, its bottom edge or the bottom-right corner, and a double-click on that corner hands the height back to the content. The choice and the size are remembered.
 - **Sidebar launcher** — a `Todo` row sits beside Settings and shows how many items are still open. The panel remembers whether it was open.
 - **Two views** — `Home` groups unfinished items into **Today** (due today), **This week** (due after today but still this week, Monday to Sunday) and **More** (everything else, including items with no due date); ticked-off items leave those three groups and collect in a **Done** group at the bottom, collapsed until you open it. All groups collapse, and the three date groups never overlap. `All` splits **unfinished** and **finished**; the finished list shows 10 at a time and loads 20 more per click.
-- **Priority, shown as flames** — an item can carry 1, 2 or 3 🔥 (or none), set from the form where the three flame buttons toggle it off again when you click the active one. Home sorts every group by priority first (more flames on top), then by due time or completion stamp; the All view and the slash command keep their old ordering and have no priority field.
+- **Priority, shown as flames** — an item can carry 1, 2 or 3 🔥 (or none). The form shows three dim flames: hovering lights up everything up to the pointer as a preview, a click sets that level, and clicking the level already set clears it. Home sorts every group by priority first (more flames on top), then by due time or completion stamp; the All view and the slash command keep their old ordering and have no priority field.
 - **Detail page, then edit on demand** — `+` opens a form for the title, details, due time, priority and one attachment. Clicking an item opens a read-only page first; nothing can be changed until **Edit** in the top right switches it to the form.
 - **The completion stamp is visible** — a finished item carries `Completed 11-27 15:20` under its title (the year only appears when it is not the current one), and the All view orders its finished list by that stamp.
 - **Attachments behave by type** — clicking an image attachment opens it full-screen (click the backdrop or press Escape to close); any other file downloads.
@@ -171,6 +171,7 @@ There is no JSX: components are built with `React.createElement` (aliased to `h`
 
 ## Changelog
 
+- `1.7.4` — the priority control is three dim flames: hovering previews the level, a click sets it, clicking it again clears it.
 - `1.7.3` — items can carry a 1–3 🔥 priority set from the form, and Home sorts every group by it before due or completion time; `todo_add` / `todo_update` accept `priority` as well.
 - `1.7.2` — ticked-off items leave Today / This week / More and collect in a collapsed **Done** group at the bottom of Home.
 - `1.7.1` — Home gains a **This week** group between Today and More; the three groups never overlap.
