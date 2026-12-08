@@ -163,6 +163,9 @@ window.__ModuleLoader__.load({
         fieldDetail: '详情',
         detailPlaceholder: '补充说明（可选）',
         fieldDue: '截止时间',
+        fieldPriority: '优先级',
+        priorityLevel: '优先级 {n}',
+        priorityClear: '再点一次取消优先级',
         doneAt: '完成于',
         fieldAttachment: '附件',
         addAttachment: '添加附件',
@@ -238,6 +241,9 @@ window.__ModuleLoader__.load({
         fieldDetail: 'Details',
         detailPlaceholder: 'Anything else (optional)',
         fieldDue: 'Due',
+        fieldPriority: 'Priority',
+        priorityLevel: 'Priority {n}',
+        priorityClear: 'Click again to clear the priority',
         doneAt: 'Completed',
         fieldAttachment: 'Attachment',
         addAttachment: 'Add attachment',
@@ -416,6 +422,12 @@ window.__ModuleLoader__.load({
 .dshtodo-check:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}
 .dshtodo-item.is-done .dshtodo-check{background:var(--dsw-alias-brand-primary);border-color:var(--dsw-alias-brand-primary)}
 .dshtodo-item-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;cursor:pointer;border-radius:6px;outline:none}
+.dshtodo-title-row{display:flex;align-items:baseline;gap:5px;min-width:0}
+.dshtodo-flames{flex:none;font-size:10.5px;line-height:1.3;letter-spacing:.5px}
+.dshtodo-priority-row{display:flex;gap:6px}
+.dshtodo-priority-btn{height:28px;padding:0 9px;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:transparent;color:var(--dsw-alias-label-secondary);font-family:inherit;font-size:11.5px;line-height:1;cursor:pointer;transition:border-color .12s ease,background .12s ease}
+.dshtodo-priority-btn:hover{border-color:var(--dsw-alias-border-l2)}
+.dshtodo-priority-btn.is-active{border-color:var(--dsw-alias-brand-primary);background:color-mix(in srgb,var(--dsw-alias-brand-primary) 10%,transparent)}
 .dshtodo-item-main:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}
 .dshtodo-item-main:hover .dshtodo-text{color:var(--dsw-alias-label-primary)}
 .dshtodo-text{font-size:12.5px;line-height:1.42;word-break:break-word}
@@ -671,6 +683,7 @@ window.__ModuleLoader__.load({
           createdAt: Number.isFinite(entry.createdAt) ? entry.createdAt : Date.now(),
           done: Boolean(entry.done),
           completedAt: Number.isFinite(entry.completedAt) ? entry.completedAt : null,
+          priority: parsePriority(entry.priority),
           attachment: readAttachment(entry.attachment),
         });
       }
@@ -1385,6 +1398,22 @@ window.__ModuleLoader__.load({
       return left - right;
     }
 
+    /** 1, 2 or 3 flames; anything else (absent, 0, junk) means "no priority". */
+    function parsePriority(value) {
+      const level = Number(value);
+      return Number.isInteger(level) && level >= 1 && level <= 3 ? level : null;
+    }
+
+    /** Flames to draw for an item: 0 when it has no priority. */
+    function flamesOf(item) {
+      return parsePriority(item && item.priority) || 0;
+    }
+
+    /** Home ordering: more flames first, then whatever order the group uses. */
+    function byPriority(compare) {
+      return (a, b) => flamesOf(b) - flamesOf(a) || compare(a, b);
+    }
+
     function formatDue(due) {
       const date = new Date(due);
       if (!Number.isFinite(date.getTime())) return '';
@@ -1734,6 +1763,7 @@ window.__ModuleLoader__.load({
       const [due, setDue] = React.useState(
         initial && initial.due ? String(initial.due).slice(0, 16) : '',
       );
+      const [priority, setPriority] = React.useState(flamesOf(initial));
       const [file, setFile] = React.useState(null);
       const [attachment, setAttachment] = React.useState(initial ? initial.attachment : null);
       const [saving, setSaving] = React.useState(false);
@@ -1776,6 +1806,7 @@ window.__ModuleLoader__.load({
           title: name,
           detail: detail.trim(),
           due: due || null,
+          priority: priority || null,
           attachment: nextAttachment,
         });
       };
@@ -1797,6 +1828,13 @@ window.__ModuleLoader__.load({
               initial.done ? t('sectionDone') : t('sectionOpen'),
             ),
             initial.due ? h('span', null, t('fieldDue') + ' · ' + formatDue(initial.due)) : null,
+            flamesOf(initial) > 0
+              ? h(
+                  'span',
+                  { className: 'dshtodo-flames' },
+                  '🔥'.repeat(flamesOf(initial)),
+                )
+              : null,
           ),
           h(
             'p',
@@ -1865,6 +1903,32 @@ window.__ModuleLoader__.load({
             value: due,
             onChange: (event) => setDue(event.target.value),
           }),
+        ),
+        h(
+          'div',
+          { className: 'dshtodo-field' },
+          h('span', { className: 'dshtodo-label' }, t('fieldPriority')),
+          h(
+            'div',
+            { className: 'dshtodo-priority-row' },
+            [1, 2, 3].map((level) =>
+              h(
+                'button',
+                {
+                  key: level,
+                  type: 'button',
+                  className: 'dshtodo-priority-btn' + (priority === level ? ' is-active' : ''),
+                  title:
+                    priority === level
+                      ? t('priorityClear')
+                      : t('priorityLevel').replace('{n}', String(level)),
+                  'aria-pressed': priority === level,
+                  onClick: () => setPriority(priority === level ? 0 : level),
+                },
+                '🔥'.repeat(level),
+              ),
+            ),
+          ),
         ),
         h(
           'div',
@@ -2065,6 +2129,7 @@ window.__ModuleLoader__.load({
                 title: patch.title,
                 detail: patch.detail,
                 due: patch.due,
+                priority: patch.priority || null,
                 attachment: patch.attachment,
                 createdAt: Date.now(),
                 done: false,
@@ -2112,7 +2177,22 @@ window.__ModuleLoader__.load({
                 }
               },
             },
-            h('span', { className: 'dshtodo-text' }, item.title),
+            h(
+              'div',
+              { className: 'dshtodo-title-row' },
+              flamesOf(item) > 0
+                ? h(
+                    'span',
+                    {
+                      className: 'dshtodo-flames',
+                      title: t('priorityLevel').replace('{n}', String(flamesOf(item))),
+                      'aria-label': t('priorityLevel').replace('{n}', String(flamesOf(item))),
+                    },
+                    '🔥'.repeat(flamesOf(item)),
+                  )
+                : null,
+              h('span', { className: 'dshtodo-text' }, item.title),
+            ),
             item.due || item.attachment || doneAt
               ? h(
                   'div',
@@ -2201,14 +2281,17 @@ window.__ModuleLoader__.load({
 
       // Home's date groups only carry unfinished work; everything ticked off
       // lives in its own collapsed group at the bottom.
-      const todayItems = pending.filter(isDueToday).sort(sortPendingFirst);
-      const weekItems = pending.filter(isDueThisWeek).sort(sortPendingFirst);
+      const todayItems = pending.filter(isDueToday).sort(byPriority(sortPendingFirst));
+      const weekItems = pending.filter(isDueThisWeek).sort(byPriority(sortPendingFirst));
       const moreItems = pending
         .filter((item) => !isDueToday(item) && !isDueThisWeek(item))
-        .sort(sortPendingFirst);
+        .sort(byPriority(sortPendingFirst));
       const openItems = pending.slice().sort(sortPendingFirst);
       const doneItems = items.filter((item) => item.done).sort(sortByCompleted);
       const visibleDone = doneItems.slice(0, doneLimit);
+      // Home orders its Done group by priority; the All view keeps the plain
+      // completion order it always had.
+      const homeDoneItems = items.filter((item) => item.done).sort(byPriority(sortByCompleted));
 
       const listBody =
         tab === 'home'
@@ -2216,7 +2299,7 @@ window.__ModuleLoader__.load({
               renderSection('today', t('sectionToday'), todayItems),
               renderSection('week', t('sectionWeek'), weekItems),
               renderSection('more', t('sectionMore'), moreItems),
-              renderSection('homeDone', t('sectionDone'), doneItems),
+              renderSection('homeDone', t('sectionDone'), homeDoneItems),
             ]
           : [
               renderSection('open', t('sectionOpen'), openItems),

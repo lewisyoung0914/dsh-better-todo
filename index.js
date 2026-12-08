@@ -634,12 +634,19 @@ function registerAgentTools(ctx, tools, transact, readDocument) {
     return '';
   };
 
+  /** 1-3 becomes a stored priority; anything else (0, absent, junk) means none. */
+  const readPriority = (value) => {
+    const level = Number(value);
+    return Number.isInteger(level) && level >= 1 && level <= 3 ? level : null;
+  };
+
   /**
    * One entry of the panel, flattened for the model: the same fields the panel
    * shows, with the attachment reduced to its name and size because the data
    * URL would blow up the transcript.
    */
   const toToolItem = (item) => {
+    const level = Number(item.priority);
     const flat = {
       id: String(item.id ?? ''),
       title: String(item.title ?? ''),
@@ -647,6 +654,7 @@ function registerAgentTools(ctx, tools, transact, readDocument) {
       due: typeof item.due === 'string' ? item.due : '',
       done: item.done === true,
       completedAt: isoStamp(item.completedAt),
+      priority: Number.isInteger(level) && level >= 1 && level <= 3 ? level : 0,
     };
     if (item.attachment && typeof item.attachment === 'object') {
       flat.attachment = {
@@ -660,7 +668,8 @@ function registerAgentTools(ctx, tools, transact, readDocument) {
   const describeItems = (items) => {
     if (items.length === 0) return '待办列表是空的。';
     const lines = items.map((item, index) => {
-      const parts = [`${index + 1}. [${item.done ? '已完成' : '未完成'}] ${item.title}`];
+      const flames = Number.isInteger(item.priority) && item.priority >= 1 ? '🔥'.repeat(item.priority) + ' ' : '';
+      const parts = [`${index + 1}. [${item.done ? '已完成' : '未完成'}] ${flames}${item.title}`];
       if (item.due) parts.push(`截止 ${item.due.replace('T', ' ')}`);
       parts.push(`id ${item.id}`);
       let line = parts.join(' · ');
@@ -714,6 +723,10 @@ function registerAgentTools(ctx, tools, transact, readDocument) {
                     due: { type: 'string' },
                     done: { type: 'boolean' },
                     completedAt: { type: 'string' },
+                    priority: {
+                      type: 'integer',
+                      description: '1-3 flames (higher wins in its group); 0 means none.',
+                    },
                     attachment: {
                       type: 'object',
                       additionalProperties: false,
@@ -780,6 +793,10 @@ function registerAgentTools(ctx, tools, transact, readDocument) {
       due: { type: 'string' },
       done: { type: 'boolean' },
       completedAt: { type: 'string' },
+      priority: {
+        type: 'integer',
+        description: '1-3 flames (higher wins in its group); 0 means none.',
+      },
       attachment: {
         type: 'object',
         additionalProperties: false,
@@ -825,6 +842,11 @@ function registerAgentTools(ctx, tools, transact, readDocument) {
               type: 'string',
               description: "Optional due time as 'YYYY-MM-DD' or 'YYYY-MM-DDTHH:mm'.",
             },
+            priority: {
+              type: 'integer',
+              description:
+                'Optional importance, 1-3 flames: 3 is the most important, omit or 0 for none. Home sorts each group by it.',
+            },
           },
         },
         output: {
@@ -845,6 +867,7 @@ function registerAgentTools(ctx, tools, transact, readDocument) {
               title,
               detail: typeof args.detail === 'string' ? args.detail : '',
               due: typeof args.due === 'string' ? args.due : '',
+              priority: readPriority(args.priority),
               createdAt: Date.now(),
               done: false,
               completedAt: null,
@@ -879,6 +902,10 @@ function registerAgentTools(ctx, tools, transact, readDocument) {
             title: { type: 'string', description: 'New title.' },
             detail: { type: 'string', description: 'New details; an empty string clears them.' },
             due: { type: 'string', description: 'New due time; an empty string clears it.' },
+            priority: {
+              type: 'integer',
+              description: 'New importance, 1-3 flames; 0 clears the priority.',
+            },
             done: {
               type: 'boolean',
               description: 'true marks the task completed, false reopens it.',
@@ -892,6 +919,7 @@ function registerAgentTools(ctx, tools, transact, readDocument) {
             if (typeof args.title === 'string') changed.push('标题');
             if (typeof args.detail === 'string') changed.push('详情');
             if (typeof args.due === 'string') changed.push('截止时间');
+            if (args.priority !== undefined) changed.push('优先级');
             if (typeof args.done === 'boolean') changed.push(args.done ? '标记为已完成' : '标记为未完成');
             const head = changed.length > 0 ? `已更新待办（${changed.join('、')}）：` : '待办未改动：';
             return [{ type: 'text', text: `${head}\n${describeItems([value])}` }];
@@ -905,6 +933,7 @@ function registerAgentTools(ctx, tools, transact, readDocument) {
             if (typeof args.title === 'string') item.title = args.title;
             if (typeof args.detail === 'string') item.detail = args.detail;
             if (typeof args.due === 'string') item.due = args.due;
+            if (args.priority !== undefined) item.priority = readPriority(args.priority);
             if (typeof args.done === 'boolean') {
               item.done = args.done;
               item.completedAt = args.done ? new Date().toISOString() : null;
