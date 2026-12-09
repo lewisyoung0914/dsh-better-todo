@@ -172,6 +172,7 @@ There is no JSX: components are built with `React.createElement` (aliased to `h`
 
 ## Changelog
 
+- `1.8.1` — `todo_list` prints each sub-task's id, so an agent can tick one through `todo_update`.
 - `1.8.0` — sub-tasks: an item can carry a checklist, expanded inline on its row, with the parent's own completion left alone. The form order is now title → priority → details → sub-tasks → due → attachment.
 - `1.7.5` — a fresh list screenshot showing the flame priorities and the collapsed Done group.
 - `1.7.4` — the priority control is three dim flames: hovering previews the level, a click sets it, clicking it again clears it.

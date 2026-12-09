@@ -701,7 +701,9 @@ function registerAgentTools(ctx, tools, transact, readDocument) {
         const doneCount = item.subtasks.filter((sub) => sub.done).length;
         line +=
           `\n   子待办 ${doneCount}/${item.subtasks.length}：` +
-          item.subtasks.map((sub) => `${sub.done ? '☑' : '☐'} ${sub.title}`).join('；');
+          item.subtasks
+            .map((sub) => `${sub.done ? '☑' : '☐'} ${sub.title}（id ${sub.id}）`)
+            .join('；');
       }
       if (item.attachment) line += `\n   附件：${item.attachment.name || '(未命名)'}`;
       return line;
