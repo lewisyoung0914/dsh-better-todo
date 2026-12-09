@@ -515,6 +515,8 @@ window.__ModuleLoader__.load({
 .dshtodo-subtask-text{font-size:11.5px;line-height:1.4;word-break:break-word;color:var(--dsw-alias-label-secondary)}
 .dshtodo-subtask.is-done .dshtodo-subtask-text{text-decoration:line-through;opacity:.7}
 .dshtodo-subtask-toggle.is-complete{color:var(--dsw-alias-brand-primary)}
+.dshtodo-subtask-toggle .dshtodo-chevron{transform:rotate(90deg)}
+.dshtodo-subtask-toggle .dshtodo-chevron.is-open{transform:rotate(-90deg)}
 .dshtodo-subtask-edit{display:flex;flex-direction:column;gap:4px;margin-bottom:6px}
 .dshtodo-subtask-edit .dshtodo-subtask{align-items:center}
 .dshtodo-subtask-edit .dshtodo-subtask-text{font-size:12px;color:var(--dsw-alias-label-primary)}
@@ -2451,10 +2453,17 @@ window.__ModuleLoader__.load({
                             toggleSubtaskList(item.id);
                           },
                         },
-                        (openSubtasks[item.id] ? '▾ ' : '▸ ') +
-                          subDoneCount(item) +
-                          '/' +
-                          item.subtasks.length,
+                        h(
+                          'span',
+                          {
+                            className:
+                              'dshtodo-chevron' + (openSubtasks[item.id] ? ' is-open' : ''),
+                          },
+                          h(ChevronIcon, null),
+                        ),
+                        openSubtasks[item.id]
+                          ? null
+                          : h('span', null, subDoneCount(item) + '/' + item.subtasks.length),
                       )
                     : null,
                   item.due
