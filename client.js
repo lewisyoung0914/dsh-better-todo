@@ -367,6 +367,32 @@ window.__ModuleLoader__.load({
       return bottom;
     }
 
+    /**
+     * The narrowest column that still reaches the window's right edge — in
+     * practice the pane the dock sits on top of. Padding that pane lets its
+     * content reflow out of the way; padding the conversation column instead
+     * left a dead band between the two panes.
+     */
+    function dockSpaceTarget(exclude) {
+      const viewport = document.documentElement.clientWidth;
+      const nodes = document.querySelectorAll('[class*="col"],[class*="Col"]');
+      let pick = null;
+      let narrowest = Infinity;
+      for (const node of nodes) {
+        if (exclude && (node === exclude || node.contains(exclude))) continue;
+        const rect = node.getBoundingClientRect();
+        if (rect.width < 320 || rect.height < window.innerHeight * 0.5) continue;
+        if (Math.abs(rect.right - viewport) > 2) continue;
+        // Overlay surfaces are positioned; only real layout columns qualify.
+        if (window.getComputedStyle(node).position === 'fixed') continue;
+        if (rect.width < narrowest) {
+          narrowest = rect.width;
+          pick = node;
+        }
+      }
+      return pick || document.querySelector('[class*="_centerCol"]');
+    }
+
     const CSS = `
 .dshtodo-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0;border:none;border-radius:8px;background:transparent;color:var(--dsw-alias-label-secondary);font-family:inherit;cursor:pointer;transition:background .15s ease,color .15s ease}
 .dshtodo-btn>svg{flex:none}
@@ -400,11 +426,10 @@ window.__ModuleLoader__.load({
 .dshtodo-resize-bottom.is-active{background:color-mix(in srgb,var(--dsw-alias-brand-primary) 45%,transparent)}
 .dshtodo-resize-corner{position:absolute;right:0;bottom:0;width:14px;height:14px;cursor:nwse-resize;background:transparent;touch-action:none;z-index:3}
 .dshtodo-panel.is-floating:hover .dshtodo-resize-corner{background:linear-gradient(135deg,transparent 45%,color-mix(in srgb,var(--dsw-alias-border-l2) 90%,transparent) 45%,color-mix(in srgb,var(--dsw-alias-border-l2) 90%,transparent) 62%,transparent 62%)}
-/* The dock is an overlay seat, so the centre column reserves the space itself:
-   --dshtodo-dock-space is 0 while folded or closed, and the dock width while
-   open. Scoped to that column only, so the frame's title bar and window
-   controls keep their place. */
-[class*="_centerCol"]{padding-right:var(--dshtodo-dock-space,0px);box-sizing:border-box}
+/* The dock is an overlay seat, so the app's own layout has to reserve the
+   strip. Which column carries that padding is decided in script: hard-coding
+   the centre column left an empty band between the conversation and a file
+   preview pane whenever both were open. */
 .dshtodo-panel .dshtodo-header{flex:none;display:flex;align-items:center;gap:8px;padding:10px 10px 10px 14px;border-bottom:1px solid var(--dsw-alias-border-l1);user-select:none;cursor:default}
 .dshtodo-title{font-size:13px;font-weight:600;color:var(--dsw-alias-label-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dshtodo-sub{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:var(--dsw-alias-label-secondary)}
@@ -2623,12 +2648,39 @@ window.__ModuleLoader__.load({
           };
 
       // Reserve the column only while docked: a floating card and the folded
-      // chevron both give the width back to the conversation.
+      // chevron both give the width back to the conversation. The padded column
+      // is re-picked whenever the layout changes (a preview pane opening, for
+      // one), so the gap always sits where the dock actually is.
       React.useEffect(() => {
-        const space = floating || collapsed ? 0 : dockWidth;
-        const root = document.documentElement;
-        root.style.setProperty('--dshtodo-dock-space', space + 'px');
-        return () => root.style.removeProperty('--dshtodo-dock-space');
+        if (floating || collapsed) return undefined;
+        let target = null;
+        const paint = () => {
+          let next = dockSpaceTarget(panelRef.current);
+          // Never squeeze a pane below a usable width; the dock may overlay a
+          // sliver instead of making the column collapse.
+          if (next && next.getBoundingClientRect().width - dockWidth < 240) next = null;
+          if (next === target) return;
+          if (target) {
+            target.style.paddingRight = '';
+            target.style.boxSizing = '';
+          }
+          target = next;
+          if (target) {
+            target.style.paddingRight = dockWidth + 'px';
+            target.style.boxSizing = 'border-box';
+          }
+        };
+        paint();
+        window.addEventListener('resize', paint);
+        const timer = window.setInterval(paint, 1000);
+        return () => {
+          window.removeEventListener('resize', paint);
+          window.clearInterval(timer);
+          if (target) {
+            target.style.paddingRight = '';
+            target.style.boxSizing = '';
+          }
+        };
       }, [floating, collapsed, dockWidth]);
 
       /** Puts the card at `left`/`top`, clamped to the window and edge-snapped. */

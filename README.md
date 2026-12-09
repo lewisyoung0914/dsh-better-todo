@@ -172,6 +172,7 @@ There is no JSX: components are built with `React.createElement` (aliased to `h`
 
 ## Changelog
 
+- `1.8.3` — dock layout fix: the reserved strip is now taken from the pane the dock actually covers, so opening a file preview no longer leaves an empty band between the conversation and that pane.
 - `1.8.2` — the sub-task chip now reads as a chevron: a down arrow plus the `n/m` count while folded, an up arrow once expanded.
 - `1.8.1` — `todo_list` prints each sub-task's id, so an agent can tick one through `todo_update`.
 - `1.8.0` — sub-tasks: an item can carry a checklist, expanded inline on its row, with the parent's own completion left alone. The form order is now title → priority → details → sub-tasks → due → attachment.
