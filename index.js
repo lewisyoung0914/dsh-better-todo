@@ -640,6 +640,19 @@ function registerAgentTools(ctx, tools, transact, readDocument) {
     return Number.isInteger(level) && level >= 1 && level <= 3 ? level : null;
   };
 
+  /** Turns the tool's list of strings into unticked sub-tasks. */
+  const readSubtaskTitles = (value) => {
+    if (!Array.isArray(value)) return [];
+    return value
+      .map((title) => (typeof title === 'string' ? title.trim() : ''))
+      .filter((title) => title !== '')
+      .map((title) => ({
+        id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`,
+        title,
+        done: false,
+      }));
+  };
+
   /**
    * One entry of the panel, flattened for the model: the same fields the panel
    * shows, with the attachment reduced to its name and size because the data
@@ -647,6 +660,15 @@ function registerAgentTools(ctx, tools, transact, readDocument) {
    */
   const toToolItem = (item) => {
     const level = Number(item.priority);
+    const subtasks = Array.isArray(item.subtasks)
+      ? item.subtasks
+          .filter((sub) => sub && typeof sub === 'object' && String(sub.title ?? '').trim() !== '')
+          .map((sub) => ({
+            id: String(sub.id ?? ''),
+            title: String(sub.title ?? ''),
+            done: sub.done === true,
+          }))
+      : [];
     const flat = {
       id: String(item.id ?? ''),
       title: String(item.title ?? ''),
@@ -655,6 +677,7 @@ function registerAgentTools(ctx, tools, transact, readDocument) {
       done: item.done === true,
       completedAt: isoStamp(item.completedAt),
       priority: Number.isInteger(level) && level >= 1 && level <= 3 ? level : 0,
+      subtasks,
     };
     if (item.attachment && typeof item.attachment === 'object') {
       flat.attachment = {
@@ -674,6 +697,12 @@ function registerAgentTools(ctx, tools, transact, readDocument) {
       parts.push(`id ${item.id}`);
       let line = parts.join(' · ');
       if (item.detail) line += `\n   详情：${item.detail.replace(/\n/g, '\n   ')}`;
+      if (Array.isArray(item.subtasks) && item.subtasks.length > 0) {
+        const doneCount = item.subtasks.filter((sub) => sub.done).length;
+        line +=
+          `\n   子待办 ${doneCount}/${item.subtasks.length}：` +
+          item.subtasks.map((sub) => `${sub.done ? '☑' : '☐'} ${sub.title}`).join('；');
+      }
       if (item.attachment) line += `\n   附件：${item.attachment.name || '(未命名)'}`;
       return line;
     });
@@ -726,6 +755,20 @@ function registerAgentTools(ctx, tools, transact, readDocument) {
                     priority: {
                       type: 'integer',
                       description: '1-3 flames (higher wins in its group); 0 means none.',
+                    },
+                    subtasks: {
+                      type: 'array',
+                      description: 'Checkbox sub-tasks; may be empty.',
+                      items: {
+                        type: 'object',
+                        additionalProperties: false,
+                        required: ['id', 'title', 'done'],
+                        properties: {
+                          id: { type: 'string' },
+                          title: { type: 'string' },
+                          done: { type: 'boolean' },
+                        },
+                      },
                     },
                     attachment: {
                       type: 'object',
@@ -797,6 +840,20 @@ function registerAgentTools(ctx, tools, transact, readDocument) {
         type: 'integer',
         description: '1-3 flames (higher wins in its group); 0 means none.',
       },
+      subtasks: {
+        type: 'array',
+        description: 'Checkbox sub-tasks; may be empty.',
+        items: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['id', 'title', 'done'],
+          properties: {
+            id: { type: 'string' },
+            title: { type: 'string' },
+            done: { type: 'boolean' },
+          },
+        },
+      },
       attachment: {
         type: 'object',
         additionalProperties: false,
@@ -847,6 +904,11 @@ function registerAgentTools(ctx, tools, transact, readDocument) {
               description:
                 'Optional importance, 1-3 flames: 3 is the most important, omit or 0 for none. Home sorts each group by it.',
             },
+            subtasks: {
+              type: 'array',
+              description: 'Optional checklist: each string becomes an unticked sub-task.',
+              items: { type: 'string' },
+            },
           },
         },
         output: {
@@ -868,6 +930,7 @@ function registerAgentTools(ctx, tools, transact, readDocument) {
               detail: typeof args.detail === 'string' ? args.detail : '',
               due: typeof args.due === 'string' ? args.due : '',
               priority: readPriority(args.priority),
+              subtasks: readSubtaskTitles(args.subtasks),
               createdAt: Date.now(),
               done: false,
               completedAt: null,
@@ -906,6 +969,16 @@ function registerAgentTools(ctx, tools, transact, readDocument) {
               type: 'integer',
               description: 'New importance, 1-3 flames; 0 clears the priority.',
             },
+            subtask_done: {
+              type: 'object',
+              additionalProperties: false,
+              required: ['id', 'done'],
+              description: 'Tick or untick one sub-task of this task.',
+              properties: {
+                id: { type: 'string', description: 'The sub-task id `todo_list` shows.' },
+                done: { type: 'boolean', description: 'true ticks it, false unticks it.' },
+              },
+            },
             done: {
               type: 'boolean',
               description: 'true marks the task completed, false reopens it.',
@@ -920,6 +993,7 @@ function registerAgentTools(ctx, tools, transact, readDocument) {
             if (typeof args.detail === 'string') changed.push('详情');
             if (typeof args.due === 'string') changed.push('截止时间');
             if (args.priority !== undefined) changed.push('优先级');
+            if (args.subtask_done !== undefined) changed.push('子待办');
             if (typeof args.done === 'boolean') changed.push(args.done ? '标记为已完成' : '标记为未完成');
             const head = changed.length > 0 ? `已更新待办（${changed.join('、')}）：` : '待办未改动：';
             return [{ type: 'text', text: `${head}\n${describeItems([value])}` }];
@@ -934,6 +1008,14 @@ function registerAgentTools(ctx, tools, transact, readDocument) {
             if (typeof args.detail === 'string') item.detail = args.detail;
             if (typeof args.due === 'string') item.due = args.due;
             if (args.priority !== undefined) item.priority = readPriority(args.priority);
+            if (args.subtask_done && typeof args.subtask_done === 'object') {
+              const subId = String(args.subtask_done.id ?? '');
+              const list = Array.isArray(item.subtasks) ? item.subtasks : [];
+              const target = list.find((sub) => sub && String(sub.id ?? '') === subId);
+              if (target === undefined) throw new Error(`no sub-task with id ${subId}`);
+              target.done = args.subtask_done.done === true;
+              item.subtasks = list;
+            }
             if (typeof args.done === 'boolean') {
               item.done = args.done;
               item.completedAt = args.done ? new Date().toISOString() : null;

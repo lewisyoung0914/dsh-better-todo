@@ -164,6 +164,12 @@ window.__ModuleLoader__.load({
         detailPlaceholder: '补充说明（可选）',
         fieldDue: '截止时间',
         fieldPriority: '优先级',
+        fieldSubtasks: '子待办',
+        subtaskPlaceholder: '加一条子项，回车确认',
+        addSubtask: '添加',
+        removeSubtask: '删除子项',
+        subtaskExpand: '展开子待办',
+        subtaskCollapse: '收起子待办',
         priorityLevel: '优先级 {n}',
         priorityClear: '再点一次取消优先级',
         doneAt: '完成于',
@@ -242,6 +248,12 @@ window.__ModuleLoader__.load({
         detailPlaceholder: 'Anything else (optional)',
         fieldDue: 'Due',
         fieldPriority: 'Priority',
+        fieldSubtasks: 'Sub-tasks',
+        subtaskPlaceholder: 'Add a sub-task, press Enter',
+        addSubtask: 'Add',
+        removeSubtask: 'Remove sub-task',
+        subtaskExpand: 'Show sub-tasks',
+        subtaskCollapse: 'Hide sub-tasks',
         priorityLevel: 'Priority {n}',
         priorityClear: 'Click again to clear the priority',
         doneAt: 'Completed',
@@ -495,6 +507,23 @@ window.__ModuleLoader__.load({
 .dshtodo-text-btn{flex:none;height:22px;padding:0 7px;margin-right:2px;border:none;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary);font-family:inherit;font-size:12px;cursor:pointer}
 .dshtodo-text-btn:hover{background:var(--dsw-alias-interactive-bg-hover,color-mix(in srgb,var(--dsw-alias-label-primary) 6%,transparent));color:var(--dsw-alias-label-primary)}
 .dshtodo-detail{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:14px 14px 18px}
+.dshtodo-subtasks{display:flex;flex-direction:column;gap:3px;margin-top:3px}
+.dshtodo-subtask{display:flex;align-items:flex-start;gap:6px;min-width:0}
+.dshtodo-subcheck{flex:none;width:13px;height:13px;margin-top:1px;padding:0;border:1px solid var(--dsw-alias-border-l2);border-radius:4px;background:transparent;color:var(--dsw-alias-bg-base);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.dshtodo-subcheck:hover{border-color:var(--dsw-alias-brand-primary)}
+.dshtodo-subtask.is-done .dshtodo-subcheck{background:var(--dsw-alias-brand-primary);border-color:var(--dsw-alias-brand-primary)}
+.dshtodo-subtask-text{font-size:11.5px;line-height:1.4;word-break:break-word;color:var(--dsw-alias-label-secondary)}
+.dshtodo-subtask.is-done .dshtodo-subtask-text{text-decoration:line-through;opacity:.7}
+.dshtodo-subtask-toggle.is-complete{color:var(--dsw-alias-brand-primary)}
+.dshtodo-subtask-edit{display:flex;flex-direction:column;gap:4px;margin-bottom:6px}
+.dshtodo-subtask-edit .dshtodo-subtask{align-items:center}
+.dshtodo-subtask-edit .dshtodo-subtask-text{font-size:12px;color:var(--dsw-alias-label-primary)}
+.dshtodo-subtask-remove{margin-left:auto}
+.dshtodo-subtask-add{display:flex;gap:6px;align-items:center}
+.dshtodo-subtask-add .dshtodo-input{flex:1;min-width:0;height:28px}
+.dshtodo-subtask-add .dshtodo-secondary{height:28px;flex:none}
+.dshtodo-subtasks-detail{margin:2px 0 4px}
+.dshtodo-subtasks-detail .dshtodo-subtask-text{font-size:12.5px;color:var(--dsw-alias-label-primary)}
 .dshtodo-detail-title{margin:0;font-size:15px;font-weight:600;line-height:1.4;color:var(--dsw-alias-label-primary);word-break:break-word}
 .dshtodo-detail-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11.5px;color:var(--dsw-alias-label-secondary)}
 .dshtodo-detail-chip{padding:1px 8px;border:1px solid var(--dsw-alias-border-l1);border-radius:999px;font-size:11px;color:var(--dsw-alias-label-secondary)}
@@ -685,10 +714,28 @@ window.__ModuleLoader__.load({
           done: Boolean(entry.done),
           completedAt: Number.isFinite(entry.completedAt) ? entry.completedAt : null,
           priority: parsePriority(entry.priority),
+          subtasks: parseSubtasks(entry.subtasks),
           attachment: readAttachment(entry.attachment),
         });
       }
       return items;
+    }
+
+    /** Sub-tasks carried by one item: small checkboxes, and optional. */
+    function parseSubtasks(value) {
+      if (!Array.isArray(value)) return [];
+      const list = [];
+      for (const entry of value) {
+        if (!entry || typeof entry !== 'object') continue;
+        const title = typeof entry.title === 'string' ? entry.title.trim() : '';
+        if (!title) continue;
+        list.push({
+          id: typeof entry.id === 'string' && entry.id ? entry.id : nextId(),
+          title,
+          done: entry.done === true,
+        });
+      }
+      return list;
     }
 
     function readItems() {
@@ -1415,6 +1462,12 @@ window.__ModuleLoader__.load({
       return (a, b) => flamesOf(b) - flamesOf(a) || compare(a, b);
     }
 
+    /** How many sub-tasks of an item are ticked. */
+    function subDoneCount(item) {
+      const list = Array.isArray(item.subtasks) ? item.subtasks : [];
+      return list.filter((sub) => sub.done).length;
+    }
+
     function formatDue(due) {
       const date = new Date(due);
       if (!Number.isFinite(date.getTime())) return '';
@@ -1766,6 +1819,10 @@ window.__ModuleLoader__.load({
       );
       const [priority, setPriority] = React.useState(flamesOf(initial));
       const [hoverPriority, setHoverPriority] = React.useState(0);
+      const [subtasks, setSubtasks] = React.useState(
+        initial && Array.isArray(initial.subtasks) ? initial.subtasks : [],
+      );
+      const [draftSubtask, setDraftSubtask] = React.useState('');
       const [file, setFile] = React.useState(null);
       const [attachment, setAttachment] = React.useState(initial ? initial.attachment : null);
       const [saving, setSaving] = React.useState(false);
@@ -1779,6 +1836,22 @@ window.__ModuleLoader__.load({
         },
         [],
       );
+
+      /** Adds whatever sits in the sub-task input, then clears it. */
+      const addDraftSubtask = () => {
+        const name = draftSubtask.trim();
+        if (name === '') return;
+        setSubtasks((current) => current.concat([{ id: nextId(), title: name, done: false }]));
+        setDraftSubtask('');
+      };
+
+      const removeDraftSubtask = (id) =>
+        setSubtasks((current) => current.filter((sub) => sub.id !== id));
+
+      const toggleDraftSubtask = (id) =>
+        setSubtasks((current) =>
+          current.map((sub) => (sub.id === id ? { ...sub, done: !sub.done } : sub)),
+        );
 
       const submit = async () => {
         const name = title.trim();
@@ -1809,6 +1882,7 @@ window.__ModuleLoader__.load({
           detail: detail.trim(),
           due: due || null,
           priority: priority || null,
+          subtasks,
           attachment: nextAttachment,
         });
       };
@@ -1821,6 +1895,34 @@ window.__ModuleLoader__.load({
           'article',
           { className: 'dshtodo-detail' },
           h('h2', { className: 'dshtodo-detail-title' }, initial.title),
+          initial.subtasks && initial.subtasks.length > 0
+            ? h(
+                'div',
+                { className: 'dshtodo-subtasks dshtodo-subtasks-detail' },
+                initial.subtasks.map((sub) =>
+                  h(
+                    'div',
+                    {
+                      key: sub.id,
+                      className: 'dshtodo-subtask' + (sub.done ? ' is-done' : ''),
+                    },
+                    h(
+                      'button',
+                      {
+                        type: 'button',
+                        role: 'checkbox',
+                        'aria-checked': sub.done,
+                        'aria-label': sub.title,
+                        className: 'dshtodo-subcheck',
+                        onClick: () => props.onSubtaskToggle(sub.id),
+                      },
+                      sub.done ? h(CheckMark, null) : null,
+                    ),
+                    h('span', { className: 'dshtodo-subtask-text' }, sub.title),
+                  ),
+                ),
+              )
+            : null,
           h(
             'div',
             { className: 'dshtodo-detail-meta' },
@@ -1884,29 +1986,6 @@ window.__ModuleLoader__.load({
           }),
         ),
         h(
-          'label',
-          { className: 'dshtodo-field' },
-          h('span', { className: 'dshtodo-label' }, t('fieldDetail')),
-          h('textarea', {
-            className: 'dshtodo-textarea',
-            rows: 3,
-            value: detail,
-            placeholder: t('detailPlaceholder'),
-            onChange: (event) => setDetail(event.target.value),
-          }),
-        ),
-        h(
-          'label',
-          { className: 'dshtodo-field' },
-          h('span', { className: 'dshtodo-label' }, t('fieldDue')),
-          h('input', {
-            type: 'datetime-local',
-            className: 'dshtodo-input',
-            value: due,
-            onChange: (event) => setDue(event.target.value),
-          }),
-        ),
-        h(
           'div',
           { className: 'dshtodo-field' },
           h('span', { className: 'dshtodo-label' }, t('fieldPriority')),
@@ -1943,6 +2022,98 @@ window.__ModuleLoader__.load({
               ),
             ),
           ),
+        ),
+        h(
+          'label',
+          { className: 'dshtodo-field' },
+          h('span', { className: 'dshtodo-label' }, t('fieldDetail')),
+          h('textarea', {
+            className: 'dshtodo-textarea',
+            rows: 3,
+            value: detail,
+            placeholder: t('detailPlaceholder'),
+            onChange: (event) => setDetail(event.target.value),
+          }),
+        ),
+        h(
+          'div',
+          { className: 'dshtodo-field' },
+          h('span', { className: 'dshtodo-label' }, t('fieldSubtasks')),
+          subtasks.length > 0
+            ? h(
+                'div',
+                { className: 'dshtodo-subtask-edit' },
+                subtasks.map((sub) =>
+                  h(
+                    'div',
+                    {
+                      key: sub.id,
+                      className: 'dshtodo-subtask' + (sub.done ? ' is-done' : ''),
+                    },
+                    h(
+                      'button',
+                      {
+                        type: 'button',
+                        role: 'checkbox',
+                        'aria-checked': sub.done,
+                        'aria-label': sub.title,
+                        className: 'dshtodo-subcheck',
+                        onClick: () => toggleDraftSubtask(sub.id),
+                      },
+                      sub.done ? h(CheckMark, null) : null,
+                    ),
+                    h('span', { className: 'dshtodo-subtask-text' }, sub.title),
+                    h(
+                      'button',
+                      {
+                        type: 'button',
+                        className: 'dshtodo-icon-btn is-visible dshtodo-subtask-remove',
+                        title: t('removeSubtask'),
+                        'aria-label': t('removeSubtask'),
+                        onClick: () => removeDraftSubtask(sub.id),
+                      },
+                      h(CloseIcon, { size: 10 }),
+                    ),
+                  ),
+                ),
+              )
+            : null,
+          h(
+            'div',
+            { className: 'dshtodo-subtask-add' },
+            h('input', {
+              className: 'dshtodo-input',
+              value: draftSubtask,
+              placeholder: t('subtaskPlaceholder'),
+              onChange: (event) => setDraftSubtask(event.target.value),
+              onKeyDown: (event) => {
+                if (event.key !== 'Enter') return;
+                event.preventDefault();
+                addDraftSubtask();
+              },
+            }),
+            h(
+              'button',
+              {
+                type: 'button',
+                className: 'dshtodo-secondary',
+                disabled: draftSubtask.trim() === '',
+                onClick: addDraftSubtask,
+              },
+              t('addSubtask'),
+            ),
+          ),
+        ),
+        h(
+          'label',
+          { className: 'dshtodo-field' },
+          h('span', { className: 'dshtodo-label' }, t('fieldDue')),
+          h('input', {
+            type: 'datetime-local',
+            className: 'dshtodo-input',
+            value: due,
+            onChange: (event) => setDue(event.target.value),
+          }),
         ),
         h(
           'div',
@@ -2041,6 +2212,8 @@ window.__ModuleLoader__.load({
       const [formMode, setFormMode] = React.useState('view');
       const [preview, setPreview] = React.useState(null);
       const [pomoOpen, setPomoOpen] = React.useState(false);
+      /** Which rows show their sub-task checkboxes inline; absent means folded. */
+      const [openSubtasks, setOpenSubtasks] = React.useState({});
       const [tab, setTab] = React.useState('home');
       const [expanded, setExpanded] = React.useState({
         today: true,
@@ -2085,6 +2258,25 @@ window.__ModuleLoader__.load({
           ),
         );
       };
+
+      /** One sub-task ticked or unticked; the parent item's own state is left alone. */
+      const toggleSubtask = (itemId, subId) => {
+        setItems((current) =>
+          current.map((item) =>
+            item.id === itemId
+              ? {
+                  ...item,
+                  subtasks: item.subtasks.map((sub) =>
+                    sub.id === subId ? { ...sub, done: !sub.done } : sub,
+                  ),
+                }
+              : item,
+          ),
+        );
+      };
+
+      const toggleSubtaskList = (id) =>
+        setOpenSubtasks((current) => ({ ...current, [id]: !current[id] }));
 
       const removeItem = (id) => {
         deleteAttachment(id);
@@ -2144,6 +2336,7 @@ window.__ModuleLoader__.load({
                 detail: patch.detail,
                 due: patch.due,
                 priority: patch.priority || null,
+                subtasks: patch.subtasks || [],
                 attachment: patch.attachment,
                 createdAt: Date.now(),
                 done: false,
@@ -2207,10 +2400,63 @@ window.__ModuleLoader__.load({
                 : null,
               h('span', { className: 'dshtodo-text' }, item.title),
             ),
-            item.due || item.attachment || doneAt
+            item.subtasks.length > 0 && openSubtasks[item.id]
+              ? h(
+                  'div',
+                  { className: 'dshtodo-subtasks' },
+                  item.subtasks.map((sub) =>
+                    h(
+                      'div',
+                      {
+                        key: sub.id,
+                        className: 'dshtodo-subtask' + (sub.done ? ' is-done' : ''),
+                      },
+                      h(
+                        'button',
+                        {
+                          type: 'button',
+                          role: 'checkbox',
+                          'aria-checked': sub.done,
+                          'aria-label': sub.title,
+                          className: 'dshtodo-subcheck',
+                          onClick: (event) => {
+                            event.stopPropagation();
+                            toggleSubtask(item.id, sub.id);
+                          },
+                          onKeyDown: (event) => event.stopPropagation(),
+                        },
+                        sub.done ? h(CheckMark, null) : null,
+                      ),
+                      h('span', { className: 'dshtodo-subtask-text' }, sub.title),
+                    ),
+                  ),
+                )
+              : null,
+            item.due || item.attachment || doneAt || item.subtasks.length > 0
               ? h(
                   'div',
                   { className: 'dshtodo-meta' },
+                  item.subtasks.length > 0
+                    ? h(
+                        'button',
+                        {
+                          type: 'button',
+                          className:
+                            'dshtodo-chip dshtodo-chip-btn dshtodo-subtask-toggle' +
+                            (subDoneCount(item) === item.subtasks.length ? ' is-complete' : ''),
+                          title: openSubtasks[item.id] ? t('subtaskCollapse') : t('subtaskExpand'),
+                          'aria-expanded': Boolean(openSubtasks[item.id]),
+                          onClick: (event) => {
+                            event.stopPropagation();
+                            toggleSubtaskList(item.id);
+                          },
+                        },
+                        (openSubtasks[item.id] ? '▾ ' : '▸ ') +
+                          subDoneCount(item) +
+                          '/' +
+                          item.subtasks.length,
+                      )
+                    : null,
                   item.due
                     ? h(
                         'span',
@@ -2802,6 +3048,7 @@ window.__ModuleLoader__.load({
                 onAttachment: openAttachment,
                 onCancel: closeForm,
                 onSubmit: submitForm,
+                onSubtaskToggle: (subId) => toggleSubtask(formId, subId),
               })
             : h(
                 React.Fragment,
