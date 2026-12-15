@@ -172,6 +172,7 @@ There is no JSX: components are built with `React.createElement` (aliased to `h`
 
 ## Changelog
 
+- `1.8.4` — runs on DSH 0.3.x: `engines.dsh` now accepts `>=0.3.0-rc.1 <0.4.0-0` as well, so 0.3.0-rc.2 no longer refuses the bundle. No plugin code changed — `webServer`, `commands`, `tools`, `shell.overlay` and the client module format are unchanged in 0.3.0-rc.2.
 - `1.8.3` — dock layout fix: the reserved strip is now taken from the pane the dock actually covers, so opening a file preview no longer leaves an empty band between the conversation and that pane.
 - `1.8.2` — the sub-task chip now reads as a chevron: a down arrow plus the `n/m` count while folded, an up arrow once expanded.
 - `1.8.1` — `todo_list` prints each sub-task's id, so an agent can tick one through `todo_update`.

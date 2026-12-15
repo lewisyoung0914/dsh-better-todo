@@ -1,12 +1,12 @@
 {
   "name": "dsh-better-todo",
-  "version": "1.8.3",
+  "version": "1.8.4",
   "description": "A todo panel for the DSH Web UI that docks as a right-hand column or floats over the chat, with a built-in pomodoro timer, today/more grouping and a separate all-items tab.",
   "type": "module",
   "license": "MIT",
   "author": "lewisyoung0914",
   "engines": {
-    "dsh": ">=0.2.1-rc.1 <0.2.2-0 || >=0.2.2-rc.1 <0.3.0-0"
+    "dsh": ">=0.2.1-rc.1 <0.2.2-0 || >=0.2.2-rc.1 <0.3.0-0 || >=0.3.0-rc.1 <0.4.0-0"
   },
   "repository": {
     "type": "git",
